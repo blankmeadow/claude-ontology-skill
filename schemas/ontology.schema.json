@@ -81,6 +81,34 @@
       "type": "string",
       "pattern": "^(concept|property|relation|constraint|assertion|conflict|review):[a-z0-9][a-z0-9._-]*$"
     },
+    "conceptId": {
+      "type": "string",
+      "pattern": "^concept:[a-z0-9][a-z0-9._-]*$"
+    },
+    "propertyId": {
+      "type": "string",
+      "pattern": "^property:[a-z0-9][a-z0-9._-]*$"
+    },
+    "relationId": {
+      "type": "string",
+      "pattern": "^relation:[a-z0-9][a-z0-9._-]*$"
+    },
+    "constraintId": {
+      "type": "string",
+      "pattern": "^constraint:[a-z0-9][a-z0-9._-]*$"
+    },
+    "assertionId": {
+      "type": "string",
+      "pattern": "^assertion:[a-z0-9][a-z0-9._-]*$"
+    },
+    "conflictId": {
+      "type": "string",
+      "pattern": "^conflict:[a-z0-9][a-z0-9._-]*$"
+    },
+    "reviewId": {
+      "type": "string",
+      "pattern": "^review:[a-z0-9][a-z0-9._-]*$"
+    },
     "sourceId": {
       "type": "string",
       "pattern": "^source:[a-z0-9][a-z0-9._-]*$"
@@ -239,7 +267,7 @@
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/modelId"
+          "$ref": "#/$defs/conceptId"
         },
         "label": {
           "type": "string",
@@ -298,7 +326,7 @@
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/modelId"
+          "$ref": "#/$defs/propertyId"
         },
         "label": {
           "type": "string",
@@ -356,7 +384,7 @@
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/modelId"
+          "$ref": "#/$defs/relationId"
         },
         "label": {
           "type": "string",
@@ -431,7 +459,7 @@
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/modelId"
+          "$ref": "#/$defs/constraintId"
         },
         "label": {
           "type": "string",
@@ -493,7 +521,7 @@
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/modelId"
+          "$ref": "#/$defs/assertionId"
         },
         "statement": {
           "type": "string",
@@ -563,7 +591,7 @@
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/modelId"
+          "$ref": "#/$defs/conflictId"
         },
         "summary": {
           "type": "string",
@@ -622,7 +650,7 @@
       ],
       "properties": {
         "id": {
-          "$ref": "#/$defs/modelId"
+          "$ref": "#/$defs/reviewId"
         },
         "reason": {
           "type": "string",
