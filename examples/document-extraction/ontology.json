@@ -1,0 +1,206 @@
+{
+  "metadata": {
+    "ontologyId": "membership-policy",
+    "title": "Membership Policy Ontology",
+    "version": "0.1.0",
+    "generatedAt": "2026-06-03T00:00:00Z",
+    "description": "Ontology extracted from a membership policy document."
+  },
+  "sources": [
+    {
+      "id": "source:membership-policy",
+      "type": "document",
+      "path": "source.md",
+      "name": "Membership Policy"
+    }
+  ],
+  "competencyQuestions": [
+    {
+      "id": "cq:user-organization-membership",
+      "question": "Which organizations can a user belong to?",
+      "answerableBy": [
+        "relation:user-belongs-to-organization"
+      ]
+    },
+    {
+      "id": "cq:who-can-invite-users",
+      "question": "Who can invite new users?",
+      "answerableBy": [
+        "concept:organization-owner",
+        "concept:invitation"
+      ]
+    }
+  ],
+  "concepts": [
+    {
+      "id": "concept:user",
+      "label": "User",
+      "type": "entity",
+      "definition": "A person or account that can belong to organizations and log in with an email address.",
+      "aliases": [],
+      "status": "supported",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "sourceId": "source:membership-policy",
+          "extractionType": "explicit",
+          "confidence": 0.95,
+          "locator": "paragraphs 2-5"
+        }
+      ]
+    },
+    {
+      "id": "concept:organization",
+      "label": "Organization",
+      "type": "entity",
+      "definition": "A membership container that can have many users.",
+      "aliases": [
+        "Org",
+        "Tenant",
+        "Company"
+      ],
+      "status": "supported",
+      "confidence": 0.98,
+      "evidence": [
+        {
+          "sourceId": "source:membership-policy",
+          "extractionType": "explicit",
+          "confidence": 0.98,
+          "locator": "paragraphs 2 and 4"
+        }
+      ]
+    },
+    {
+      "id": "concept:organization-owner",
+      "label": "Organization Owner",
+      "type": "role",
+      "definition": "A user role authorized to invite new users to an organization.",
+      "aliases": [],
+      "status": "supported",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "sourceId": "source:membership-policy",
+          "extractionType": "explicit",
+          "confidence": 0.9,
+          "locator": "paragraph 5"
+        }
+      ]
+    },
+    {
+      "id": "concept:invitation",
+      "label": "Invitation",
+      "type": "event",
+      "definition": "The act or record by which an organization owner invites a new user.",
+      "aliases": [],
+      "status": "candidate",
+      "confidence": 0.82,
+      "evidence": [
+        {
+          "sourceId": "source:membership-policy",
+          "extractionType": "inferred",
+          "confidence": 0.82,
+          "locator": "paragraph 5"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "property:user.email",
+      "label": "primary email address",
+      "domain": "concept:user",
+      "range": "email",
+      "cardinality": "one",
+      "status": "supported",
+      "confidence": 0.97,
+      "evidence": [
+        {
+          "sourceId": "source:membership-policy",
+          "extractionType": "explicit",
+          "confidence": 0.97,
+          "locator": "paragraph 3"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "relation:user-belongs-to-organization",
+      "label": "user belongs to organization",
+      "type": "belongs_to",
+      "from": "concept:user",
+      "to": "concept:organization",
+      "cardinality": "many_to_many",
+      "status": "supported",
+      "confidence": 0.96,
+      "evidence": [
+        {
+          "sourceId": "source:membership-policy",
+          "extractionType": "explicit",
+          "confidence": 0.96,
+          "locator": "paragraph 2"
+        }
+      ]
+    }
+  ],
+  "constraints": [
+    {
+      "id": "constraint:user-email-required",
+      "label": "User email is required for login",
+      "type": "required",
+      "target": "property:user.email",
+      "severity": "error",
+      "value": true,
+      "status": "supported",
+      "confidence": 0.99,
+      "evidence": [
+        {
+          "sourceId": "source:membership-policy",
+          "extractionType": "explicit",
+          "confidence": 0.99,
+          "locator": "paragraph 3"
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "id": "assertion:invited-users-start-pending",
+      "statement": "Invited users start in the pending state.",
+      "subject": "concept:user",
+      "predicate": "starts_in_state",
+      "object": "pending",
+      "status": "supported",
+      "confidence": 0.94,
+      "evidence": [
+        {
+          "sourceId": "source:membership-policy",
+          "extractionType": "explicit",
+          "confidence": 0.94,
+          "locator": "paragraph 5"
+        }
+      ]
+    }
+  ],
+  "conflicts": [],
+  "reviewQueue": [
+    {
+      "id": "review:invitation-lifecycle-details",
+      "reason": "missing_definition",
+      "question": "What lifecycle states and transitions exist for invitations beyond pending to active after acceptance?",
+      "target": "concept:invitation",
+      "resolutionStatus": "needs_review",
+      "severity": "warning",
+      "confidence": 0.68,
+      "evidence": [
+        {
+          "sourceId": "source:membership-policy",
+          "extractionType": "inferred",
+          "confidence": 0.68,
+          "locator": "paragraph 5"
+        }
+      ]
+    }
+  ]
+}

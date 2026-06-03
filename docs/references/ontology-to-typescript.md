@@ -1,5 +1,7 @@
 # Ontology → TypeScript Complete Mapping
 
+> This is an optional downstream mapping reference. The primary output of the ontology skill is ontology JSON validated by `schemas/ontology.schema.json`, not TypeScript interfaces.
+
 This is the comprehensive reference table mapping ontology concepts to their TypeScript equivalents.
 
 ## Core Concepts

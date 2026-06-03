@@ -1,385 +1,311 @@
 ---
 name: ontology
-description: Stanford's 7-step ontology methodology for TypeScript domain modeling — systematic process from competency questions to typed data architectures
-version: 1.0.0
+description: Use when extracting domain ontologies from documents, code, schemas, API specs, knowledge bases, or mixed project materials
+version: 2.0.0
 author: OpenClaw
 triggers:
-  - design a data model
-  - define types for
-  - build a taxonomy
-  - classification system
-  - refactor god interface
-  - domain modeling
-  - type hierarchy
-  - knowledge graph
-  - competency questions
-  - ontology
+  - extract ontology
+  - ontology extraction
+  - extract concepts from documents
+  - extract entities and relationships
+  - document to ontology
+  - code to ontology
+  - ontology json
+  - json schema model
+  - knowledge graph extraction
+  - terminology extraction
+  - source evidence
+  - conflict candidates
+  - 本体抽取
+  - 从文档抽取概念
+  - 从代码抽取本体
+  - 知识建模
 ---
 
-# Ontology Engineering for TypeScript
-
-> "An ontology is an explicit specification of a conceptualization."
-> — Thomas R. Gruber, Stanford KSL, 1993
+# Ontology Extraction For Documents And Code
 
 ## Overview
 
-This skill teaches Stanford's 7-step ontology development methodology adapted for TypeScript + SQL domain modeling. It transforms unstructured domain knowledge into rigorous, typed data architectures.
+This skill extracts domain ontologies from source material such as documents, code, schemas, API specs, knowledge bases, and mixed project repositories. The goal is to identify concepts, aliases, properties, directed relations, constraints, source evidence, confidence, and conflict candidates from available material.
 
-**Three theoretical pillars:**
-1. **Gruber 1993** — Defined ontology, Ontolingua translation architecture, 5 design criteria
-2. **Noy & McGuinness 2001** — Systematized into 7-step Ontology 101 methodology
-3. **Shen Xin 2025** — Applied to enterprise systems (Digital Intelligence Triad, ITPAO fractal)
+The primary output is ontology JSON validated by `schemas/ontology.schema.json`. TypeScript, SQL, and Zod may appear as optional input/source material or downstream mappings, but they are not the primary output of this skill.
 
-**Three fundamental rules:**
-1. There is no single correct way to model a domain — the best solution depends on the application
-2. Ontology development is necessarily iterative
-3. Concepts should be close to real objects and relationships in your domain
+Core principles:
 
-## When to Use
+1. Preserve source evidence whenever source material is available.
+2. Mark uncertain extracted items as `status: "candidate"` or place them in `reviewQueue`.
+3. Preserve aliases and near-synonyms instead of creating duplicate concepts.
+4. Record conflicts in `conflicts` instead of silently resolving them.
+5. Emit directed, typed relations; use `related_to` only when the relation type is genuinely vague.
 
-**Use when:**
-- Designing a new domain data model (types, interfaces, database tables)
-- Building a classification or taxonomy (skill categories, user levels, content types)
-- Creating a knowledge base with typed entities and relationships
-- Designing a multi-dimensional scoring or matching system
-- Refactoring a growing type system that has become inconsistent
-- Evaluating whether to use inheritance, composition, or discriminated unions
-- Building enterprise AI systems that need structured domain knowledge
+## When To Use
 
-**Don't use when:**
-- Simple CRUD with obvious entity shapes (just write the interface)
-- Single-file utility functions with no domain modeling
-- Performance optimization of existing models
-- The domain is already well-modeled and stable
+Use this skill when the user asks to:
 
----
+- Extract an ontology from documents, code, schemas, API specs, databases, knowledge bases, or mixed project material.
+- Convert project terminology into concepts, properties, relations, constraints, and examples.
+- Build ontology JSON for validation against `schemas/ontology.schema.json`.
+- Identify entities and relationships with source evidence and confidence.
+- Normalize terminology, aliases, abbreviations, or multilingual terms.
+- Find conflict candidates across multiple sources.
+- Prepare a knowledge graph extraction result for review or downstream mapping.
 
-## The 7-Step Process
+## When Not To Use
 
-### Step 1: Determine Domain and Scope
+Do not use this skill when the user only needs:
 
-**Ontology concept:** Competency questions define the boundary of what your model must represent.
+- A small hand-written data shape with no source extraction.
+- A pure implementation task where concepts and relationships are already fixed.
+- Formatting, linting, or mechanical conversion with no domain interpretation.
+- Runtime validation code, database DDL, or TypeScript declarations as the main deliverable.
+- A final truth model when source material is contradictory and no review decision has been made.
 
-**Code equivalent:** Write a list of questions your type system must answer. These become acceptance criteria.
+## Primary Output
 
-**Process:**
-1. Define the domain in one sentence
-2. Write 5-10 competency questions the system must answer
-3. Identify what is explicitly OUT of scope
-4. Identify who uses and maintains this model
+The main deliverable is a single ontology JSON object that validates against `schemas/ontology.schema.json`.
 
-**Example (Jyotish system):**
-```
-Domain: Vedic astrology chart interpretation
+The ontology JSON should include:
 
-Competency questions:
-- Which planet rules a given zodiac sign?     → Rashi.ruler: GrahaId
-- Is Mars friendly to Jupiter?                 → Graha.friendlyPlanets: GrahaId[]
-- What yogas are present with Mars in kendra?  → YogaCondition with condition types
-- What is compatibility score between charts?  → Multi-dimensional Kuta scoring
+- `metadata`: `ontologyId`, `title`, `version`, `generatedAt`, and optional `description`.
+- `sources`: registered source documents, code files, schemas, API specs, databases, sample data, conversations, or other materials.
+- `competencyQuestions`: questions the extracted ontology should be able to answer.
+- `concepts`: canonical concept records with labels, aliases, definitions, evidence, numeric confidence, and status.
+- `properties`: intrinsic attributes of concepts.
+- `relations`: directed and typed links between concepts, with evidence and confidence.
+- `constraints`: rules over concepts, properties, or relations.
+- `assertions`: extracted statements that have not yet been normalized into other model objects.
+- `conflicts`: unresolved contradictions or competing interpretations found in the sources.
+- `reviewQueue`: uncertain, underspecified, or high-impact items requiring human review.
 
-Out of scope: Western astrology, daily horoscope text generation
-```
+Every output item should cite evidence when source material is available. If evidence is missing, explain why in the item notes or place the item in `reviewQueue`.
 
-**Decision checkpoint:** If you cannot write 5-10 competency questions, the domain is not well-enough understood. Brainstorm first.
+## The 7-Step Extraction Process
 
-**Template:**
-```
-Domain name: ___________
-One-sentence purpose: ___________
-Primary users: ___________
+### Step 1: Determine Extraction Domain And Scope
 
-Competency Questions:
-1. ___________  → Data requirement: ___________
-2. ___________  → Data requirement: ___________
-...
+Define what is being extracted before reading deeply.
 
-In Scope: ___________
-Out of Scope: ___________
-Might Add Later (v2): ___________
-```
+Capture:
 
-### Step 2: Consider Reusing Existing Ontologies
+- Domain name and one-sentence purpose, recorded in `metadata.title` and `metadata.description`.
+- Source boundaries: included files, documents, systems, repositories, or folders.
+- Intended ontology consumers: humans, search, knowledge graph, code generation, analytics, governance, or review workflow.
+- In-scope concept types and relation types.
+- Out-of-scope areas to avoid speculative modeling.
+- Required granularity: business concepts, technical entities, fields, APIs, workflows, or all of these.
 
-**Ontology concept:** Check existing knowledge bases before building from scratch.
+Record scope assumptions in `metadata.description`, `competencyQuestions`, and relevant `reviewQueue` items. If the scope is ambiguous, continue with a narrow stated assumption and add a `reviewQueue` item.
 
-**Checklist:**
-- [ ] Check `src/types/` for existing type definitions
-- [ ] Check `src/data/` for existing knowledge base files
-- [ ] Check database schema for existing tables
-- [ ] Check npm ecosystem for domain-specific type packages
-- [ ] Check open-source ontologies (schema.org, Dublin Core, etc.)
+### Step 2: Register And Prioritize Sources
 
-**Rule:** Reuse > Extend > Create from scratch.
+Create a source inventory before extracting claims.
 
-### Step 3: Enumerate Important Terms
+For each source, record:
 
-**Ontology concept:** Brainstorm all domain concepts without organizing.
+- Stable source id.
+- Source type using the schema enum: `document`, `code`, `schema`, `api_spec`, `database`, `sample_data`, `conversation`, or `other`.
+- `path`: file path, URI, section label, or other locator.
+- `name`: human-readable source name.
+- Optional `description` for reliability, completeness, authority, version, timestamp, commit, retrieval date, or known staleness.
 
-**Process:**
-1. List every domain term — don't organize yet
-2. Group loosely into nouns (entities), adjectives (properties), verbs (relationships)
+Prioritize authoritative and current sources. Code, schemas, API specs, and operational documentation often have different authority for different claims. Record that distinction instead of flattening all sources into one confidence level.
 
-**Example:**
-```
-Nouns (entities):     User, Post, Comment, Draft, Tag, Community
-Adjectives (props):   published, archived, pinned, featured, deleted
-Verbs (relations):    publishes, comments-on, belongs-to, tags, votes-on
-```
+### Step 3: Extract Important Terms And Claims
 
-### Step 4: Define Classes and Class Hierarchy
+Read the source material for domain-bearing terms and statements.
 
-**The is-a litmus test:**
-```
-"Every [Child] is a [Parent]" must be TRUE
-"Every [Parent] is a [Child]" must be FALSE
-```
+Extract:
 
-**TypeScript mapping:**
+- Candidate concepts: nouns, named entities, system objects, business objects, events, roles, states, and controlled vocabulary values.
+- Candidate properties: attributes, fields, labels, measures, identifiers, flags, timestamps, and lifecycle states.
+- Candidate relations: verbs, cross-links, ownership, containment, dependency, causality, sequence, mapping, compatibility, and provenance links.
+- Constraints: cardinality, requiredness, value ranges, allowed values, uniqueness, lifecycle rules, and business rules.
+- Examples: concrete instances or representative values found in sources.
 
-| Ontology Pattern | TypeScript Pattern | When to Use |
-|-----------------|-------------------|-------------|
-| Class hierarchy (is-a) | `interface D extends B` | Shared structure + specialization |
-| Disjoint siblings | Discriminated union | Mutually exclusive variants |
-| Abstract class | `interface` (not instantiated) | Shared contract only |
-| Multiple inheritance | `type C = A & B` (intersection) | Rare; prefer composition |
+Attach evidence as soon as each claim is extracted. Evidence should identify the source and, when possible, a location such as line number, heading, section, table, endpoint, type name, field path, or code symbol.
 
-**Critical rules:**
-1. **is-a only**: Post is NOT a subclass of User (that's has-a)
-2. **No cycles**: If A extends B and B extends A → same thing, merge them
-3. **Disjointness**: Mutually exclusive siblings → discriminated union
-4. **Sibling consistency**: All siblings at same level of generality
-5. **Minimum subclasses**: 1 subclass = modeling problem; >12 = need intermediate categories
+### Step 4: Normalize Concepts And Aliases
 
-**Decision tree — Union vs Extends vs Composition:**
-```
-Are variants mutually exclusive?
-  YES → Use discriminated union: type T = A | B | C
-  NO  → Do variants share most fields?
-    YES → Use extends: interface B extends A
-    NO  → Use composition: type C = A & B
-```
+Merge terms that refer to the same concept and preserve all observed names.
 
-**Example:**
-```typescript
-// Discriminated union (mutually exclusive content types)
-type Content =
-  | { kind: 'post'; title: string; body: string }
-  | { kind: 'moment'; media: string; caption?: string }
-  | { kind: 'draft'; title: string; status: DraftStatus }
+Normalization rules:
 
-// Extension (shared base + specialization)
-interface BaseEntity { id: string; createdAt: string; updatedAt: string }
-interface Post extends BaseEntity { title: string; body: string; authorId: string }
+- Choose one canonical concept id and canonical label.
+- Store synonyms, abbreviations, translated names, legacy names, and code identifiers in `aliases`.
+- Do not create duplicate concepts for aliases.
+- Keep different concepts separate when their semantics differ, even if names are similar.
+- Use source evidence to justify merges.
+- Mark the merge as `status: "candidate"` when evidence is weak or sources disagree.
 
-// Composition (independent aspects)
-type Timestamped = { createdAt: string; updatedAt: string }
-type Authored = { authorId: string }
-type Post = { id: string; title: string; body: string } & Timestamped & Authored
-```
+When terms are close but not equivalent, relate them with a schema-supported directed relation type such as `is_a`, `part_of`, `has_part`, `maps_to`, `depends_on`, or `related_to`.
 
-### Step 5: Define Properties (Slots)
+### Step 5: Model Properties, Relations, And Constraints
 
-**Key distinction:**
-- **Intrinsic properties**: Belong to the entity itself (title, name, status)
-- **Extrinsic properties**: Come from relationships (authorId, communityId)
+Represent extracted structure in the ontology JSON.
 
-**Rules:**
-1. A property attaches to the MOST GENERAL class that has it
-2. If ALL instances share a property → it's on the base class
-3. If only SOME instances → it's on a subclass or variant
-4. Relationships are modeled as ID references, not nested objects
+Properties should include:
 
-**Example:**
-```typescript
-interface Post {
-  // Intrinsic
-  id: string
-  title: string
-  body: string
-  status: 'draft' | 'published' | 'archived'
+- Name and description.
+- Data kind or value type when available.
+- Requiredness and cardinality when available.
+- Allowed values, units, ranges, or patterns when available.
+- Evidence, confidence, and status.
 
-  // Extrinsic (relationships via ID)
-  authorId: string       // → User
-  communityId: string    // → Community
-  tagIds: string[]       // → Tag[]
+Relations must be:
+
+- Directed: always identify the `from` concept and the `to` concept.
+- Typed: use a specific relation type when the source supports one.
+- Evidence-backed when source material is available.
+- Marked as `status: "candidate"` when inferred or weakly supported.
+
+Use `related_to` only for vague links when the evidence does not justify a more precise type. Prefer schema-supported relation types: `is_a`, `part_of`, `has_part`, `belongs_to`, `owns`, `uses`, `depends_on`, `created_by`, `manages`, `maps_to`, `precedes`, or `follows`.
+
+TypeScript, SQL, JSON Schema, OpenAPI, protobuf, GraphQL, and Zod can be used as source material for extracting properties and constraints. They can also be downstream mappings after the ontology JSON is complete.
+
+### Step 6: Attach Evidence, Confidence, And Conflicts
+
+Every concept, property, relation, constraint, assertion, conflict, and review item should carry evidence when source material is available.
+
+Use numeric confidence from `0` to `1` to communicate extraction strength:
+
+- `0.80` to `1.00`: directly stated by authoritative source material.
+- `0.50` to `0.79`: directly stated by less authoritative material or strongly supported by multiple indirect signals.
+- `0.00` to `0.49`: inferred, partial, stale, or weakly supported.
+
+Use status to communicate review state:
+
+- `candidate`: plausible but uncertain.
+- `supported`: supported well enough for cautious use in the current extraction scope.
+- `verified`: reviewed or confirmed.
+- `deprecated`: present in sources but described as obsolete or superseded.
+- `rejected`: considered but excluded, with rationale when the schema allows it.
+
+Any uncertain item must use `status: "candidate"` or enter `reviewQueue`. Do both for high-impact uncertainty.
+
+### Step 7: Emit And Validate Ontology JSON
+
+Produce ontology JSON as the final structured output.
+
+Validation requirements:
+
+- Validate against `schemas/ontology.schema.json`.
+- Ensure required top-level collections are present.
+- Ensure every concept id and relation endpoint is stable and internally consistent.
+- Ensure aliases are preserved under canonical concepts.
+- Ensure directed relations have `from`, `to`, `type`, evidence, confidence, and status where the schema supports them.
+- Ensure unresolved contradictions are recorded in `conflicts`.
+- Ensure uncertain or incomplete items are marked as candidates or queued for review.
+
+If validation fails, fix the ontology JSON rather than weakening the schema. If a source claim cannot fit the schema, record the gap in `reviewQueue`.
+
+## Output Model
+
+Use the repository schema as the source of truth:
+
+- Schema: `schemas/ontology.schema.json`
+- Examples: repository examples added for ontology extraction
+
+Expected output shape:
+
+```json
+{
+  "metadata": {
+    "ontologyId": "example-domain",
+    "title": "Example Domain Ontology",
+    "version": "0.1.0",
+    "generatedAt": "2026-06-03T00:00:00Z",
+    "description": "Ontology extracted from selected project sources."
+  },
+  "sources": [
+    {
+      "id": "source:example",
+      "type": "document",
+      "path": "docs/example.md",
+      "name": "Example Source"
+    }
+  ],
+  "competencyQuestions": [],
+  "concepts": [
+    {
+      "id": "concept:example",
+      "label": "Example",
+      "type": "entity",
+      "status": "candidate",
+      "confidence": 0.5,
+      "evidence": []
+    }
+  ],
+  "properties": [],
+  "relations": [],
+  "constraints": [],
+  "assertions": [],
+  "conflicts": [],
+  "reviewQueue": []
 }
 ```
 
-### Step 6: Define Constraints (Facets)
+Follow the exact property names, required fields, enums, and structural rules from `schemas/ontology.schema.json`.
 
-**Three-layer constraint alignment:**
+## Evidence And Confidence Rules
 
-```typescript
-// Layer 1: TypeScript (compile time)
-interface CreditAccount {
-  balance: number         // must exist (not optional)
-  currency: Currency      // type-constrained
-}
+- Every output item should cite evidence when source material is available.
+- Evidence must be specific enough for a reviewer to locate the source claim.
+- Prefer source ids plus locations over long copied excerpts.
+- Use multiple evidence entries when a claim is supported by more than one source.
+- Do not upgrade confidence because an item "sounds right"; confidence follows evidence.
+- Claims inferred from naming conventions, file structure, or code links should usually use lower numeric confidence such as `0.3` to `0.6` and `status: "candidate"`.
+- If evidence exists only in deprecated or stale material, record that source status and lower confidence.
 
-// Layer 2: Zod (runtime validation)
-const CreditSchema = z.object({
-  balance: z.number().min(0).max(999999),    // range
-  currency: z.enum(['CNY', 'USD']),          // domain
-})
+## Conflict Handling Rules
 
-// Layer 3: SQL (storage)
-// balance REAL NOT NULL DEFAULT 0 CHECK(balance >= 0)
-// currency TEXT NOT NULL CHECK(currency IN ('CNY','USD'))
-```
+- Record conflicts in `conflicts`, not silently resolved in favor of one source.
+- A conflict exists when sources disagree about a concept name, definition, property, relation, cardinality, allowed value, lifecycle state, ownership, or constraint.
+- Include all competing claims and their evidence when possible.
+- Prefer authoritative sources only when the authority rule is explicit; still record the conflict if the losing claim appears in source material.
+- Put unresolved conflicts in `reviewQueue` when they affect downstream consumers.
+- Do not delete aliases or legacy terms solely because they conflict with preferred terminology; preserve them with status and evidence.
 
-**Constraint types:**
-| Type | TypeScript | Zod | SQL |
-|------|-----------|-----|-----|
-| Required | Non-optional field | `.min(1)` / no `.optional()` | `NOT NULL` |
-| Optional | `field?: Type` | `.optional()` | nullable column |
-| Cardinality | `T[]` / `T \| null` | `.array().min(1)` | separate table |
-| Value range | Branded type | `.min()` / `.max()` | `CHECK(...)` |
-| Value domain | Union literal | `.enum([...])` | `CHECK(... IN ...)` |
+## Quality Checklist
 
-### Step 7: Create Instances
+Before returning the ontology:
 
-**Ontology concept:** Populate the model with concrete data. Instances validate your type system.
-
-**Code equivalent:** `const` data arrays and seed data.
-
-**Rule:** If real data doesn't fit your types, the types need revision — not the data.
-
-**Example:**
-```typescript
-const GRAHAS: readonly Graha[] = [
-  { id: 'surya',   name: 'Sun',   element: 'fire',  nature: 'malefic' },
-  { id: 'chandra', name: 'Moon',  element: 'water', nature: 'benefic' },
-  { id: 'mangal',  name: 'Mars',  element: 'fire',  nature: 'malefic' },
-] as const satisfies readonly Graha[]
-
-// Validation: does every instance satisfy the interface?
-// If not → revise the interface, not the data
-```
-
----
-
-## Gruber's 5 Design Criteria
-
-From Gruber, "A Translation Approach to Portable Ontology Specifications" (Stanford KSL-92-71, 1993):
-
-### 1. Clarity
-**Intent:** Definitions should be objective and formal, not depend on social context.
-- ✅ Do: Use branded types for distinct concepts: `type UserId = string & { __brand: 'UserId' }`
-- ❌ Don't: Use bare `string` for everything
-
-### 2. Coherence
-**Intent:** Inferred conclusions must not contradict definitions.
-- ✅ Do: Use exhaustive discriminated unions: `type Status = 'draft' | 'published' | 'archived'`
-- ❌ Don't: Use `string` and hope runtime values match
-
-### 3. Extendibility
-**Intent:** New concepts can be defined using existing vocabulary without modifying existing definitions.
-- ✅ Do: Add new union variant: `type Content = Post | Moment | Draft | Poll`
-- ❌ Don't: Add `pollOptions?: PollOption[]` to Post interface
-
-### 4. Minimal Encoding Bias
-**Intent:** Conceptual definitions should not depend on encoding choices.
-- ✅ Do: `role: 'admin' | 'member' | 'guest'`
-- ❌ Don't: `role: 0 | 1 | 2  // what does 2 mean?`
-
-### 5. Minimal Ontological Commitment
-**Intent:** Define only what is needed. Make as few claims as possible about the world.
-- ✅ Do: `interface Post { id: string; title: string; body: string }`
-- ❌ Don't: `interface Post { /* 50 optional fields for every possible future use */ }`
-
----
-
-## Ontology → TypeScript Mapping (Core)
-
-| Ontology Concept | TypeScript Equivalent | Example |
-|-----------------|----------------------|---------|
-| Class | `interface` / `type` | `interface User { ... }` |
-| Subclass (is-a) | Union variant | `{ kind: 'admin'; permissions: string[] }` |
-| Property (slot) | Interface field | `title: string` |
-| Facet (constraint) | Zod schema / branded type | `z.string().min(1).max(200)` |
-| Instance | `const` data / seed row | `{ id: 'surya', name: 'Sun' }` |
-| Enumeration | String literal union | `'draft' \| 'published' \| 'archived'` |
-| Relation | Foreign key / ID reference | `authorId: UserId` |
-| Cardinality | Array / optional / required | `tags: string[]` (0..N) |
-| Domain | Interface that owns property | `Post.title` (not global) |
-| Range | Property value type | `createdAt: ISO8601String` |
-| Inverse relation | Bidirectional ID refs | `Post.authorId ↔ User.postIds` |
-| Transitive relation | Recursive type / graph | `Category.parentId: CategoryId \| null` |
-| Disjoint classes | Discriminated union | `type Mode = 'silicon' \| 'carbon'` |
-| Covering axiom | Exhaustive switch | All variants handled in `switch` |
-| Annotation | JSDoc / branded type name | `/** @semantic Revenue */` |
-
----
-
-## Decision Trees
-
-### 1. Union vs Extends vs Composition
-
-```
-Are the variants mutually exclusive?
-├── YES → Discriminated union: type T = A | B | C
-└── NO  → Do they share >50% of fields?
-    ├── YES → extends: interface B extends A
-    └── NO  → Composition: type C = A & B
-```
-
-### 2. Enum vs String Literal vs Const Object
-
-```
-Does each value need associated data?
-├── YES → Const object array: const ITEMS = [{ id, name, ... }] as const
-└── NO  → Are values known at compile time?
-    ├── YES → String literal union: type T = 'a' | 'b' | 'c'
-    └── NO  → Branded string: type T = string & { __brand: 'T' }
-```
-
-### 3. Intrinsic vs Extrinsic Property
-
-```
-Does the property make sense without any other entity?
-├── YES → Intrinsic: put it on the interface directly
-└── NO  → It's a relationship
-    → Does it reference a single entity?
-    ├── YES → Foreign key: entityId: EntityId
-    └── NO  → Junction table / array of IDs
-```
-
----
+- [ ] Ontology identity is stated in `metadata.ontologyId`, `metadata.title`, `metadata.version`, and `metadata.generatedAt`.
+- [ ] Scope is clear from `metadata.description`, `competencyQuestions`, and review notes.
+- [ ] Sources are registered with useful locators.
+- [ ] Concepts have stable ids, labels, aliases, evidence, confidence, and status where supported.
+- [ ] Aliases are preserved instead of represented as duplicate concepts.
+- [ ] Properties and constraints are attached to the relevant concepts.
+- [ ] Relations are directed and typed.
+- [ ] Vague links use `related_to` only when no better relation type is justified.
+- [ ] Every output item cites evidence when source material is available.
+- [ ] Uncertain items use `status: "candidate"` or appear in `reviewQueue`.
+- [ ] Conflicts are recorded in `conflicts`.
+- [ ] Ontology JSON validates against `schemas/ontology.schema.json`.
 
 ## Auto-Trigger Keywords
 
-This skill activates automatically when it detects these patterns:
+Use this skill for requests containing or equivalent to:
 
-- "design a data model" / "define types for" / "build a taxonomy"
-- "classification system" / "type hierarchy" / "knowledge graph"
-- "refactor god interface" / "too many optional fields"
-- "discriminated union or extends" / "interface vs type"
-- "competency questions" / "domain modeling" / "ontology"
-- "本体论" / "领域建模" / "类型层级" / "分类体系"
-
----
-
-## Pre-Implementation Checklist
-
-Before implementing any domain model, verify:
-
-- [ ] **Step 1**: 5+ competency questions written and answered
-- [ ] **Step 2**: Searched existing codebase for reusable types
-- [ ] **Step 3**: All domain terms enumerated (nouns/adjectives/verbs)
-- [ ] **Step 4**: Class hierarchy passes is-a litmus test
-- [ ] **Step 4**: Decision tree applied (union vs extends vs composition)
-- [ ] **Step 5**: Properties attached to most general applicable class
-- [ ] **Step 5**: Intrinsic vs extrinsic distinction clear
-- [ ] **Step 6**: Three-layer constraints aligned (TS + Zod + SQL)
-- [ ] **Step 7**: At least 3 realistic instances created and validated
-- [ ] **Gruber**: All 5 design criteria checked
-
----
+- "extract ontology"
+- "ontology extraction"
+- "extract concepts from documents"
+- "extract entities and relationships"
+- "document to ontology"
+- "code to ontology"
+- "ontology JSON"
+- "JSON schema model"
+- "knowledge graph extraction"
+- "terminology extraction"
+- "source evidence"
+- "conflict candidates"
+- "本体抽取"
+- "从文档抽取概念"
+- "从代码抽取本体"
+- "知识建模"
 
 ## References
 
-- Gruber, T. R. (1993). "A Translation Approach to Portable Ontology Specifications." Stanford KSL-92-71.
-- Noy, N. F. & McGuinness, D. L. (2001). "Ontology Development 101: A Guide to Creating Your First Ontology." Stanford SMI-2001-0880.
-- Shen, X. (2025). "本体论下的企业级系统架构设计" + "基于数字员工的合馈制体系."
-- Stanford Protégé: https://protege.stanford.edu/
+- Thomas R. Gruber, "A Translation Approach to Portable Ontology Specifications", 1993.
+- Natalya F. Noy and Deborah L. McGuinness, "Ontology Development 101: A Guide to Creating Your First Ontology", 2001.
+- Repository schema: `schemas/ontology.schema.json`.
+- Repository extraction examples: `examples/`.
