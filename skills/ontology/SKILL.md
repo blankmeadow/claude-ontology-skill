@@ -42,7 +42,7 @@ Core principles:
 
 Use this skill when the user asks to:
 
-- Extract an ontology from documents, code, schemas, API specs, database metadata, knowledge bases, or mixed project material.
+- Extract an ontology from documents, code, schemas, API specs, databases, knowledge bases, or mixed project material.
 - Convert project terminology into concepts, properties, relations, constraints, and examples.
 - Build ontology JSON for validation against `schemas/ontology.schema.json`.
 - Identify entities and relationships with source evidence and confidence.
@@ -66,10 +66,14 @@ The main deliverable is a single ontology JSON object that validates against `sc
 
 The ontology JSON should include:
 
-- `metadata`: domain, scope, extraction date, extraction method, and source summary.
-- `sources`: registered source documents, code files, schemas, API specs, or other materials.
-- `concepts`: canonical concept records with aliases, descriptions, properties, constraints, examples, evidence, confidence, and status.
+- `metadata`: `ontologyId`, `title`, `version`, `generatedAt`, and optional `description`.
+- `sources`: registered source documents, code files, schemas, API specs, databases, sample data, conversations, or other materials.
+- `competencyQuestions`: questions the extracted ontology should be able to answer.
+- `concepts`: canonical concept records with labels, aliases, definitions, evidence, numeric confidence, and status.
+- `properties`: intrinsic attributes of concepts.
 - `relations`: directed and typed links between concepts, with evidence and confidence.
+- `constraints`: rules over concepts, properties, or relations.
+- `assertions`: extracted statements that have not yet been normalized into other model objects.
 - `conflicts`: unresolved contradictions or competing interpretations found in the sources.
 - `reviewQueue`: uncertain, underspecified, or high-impact items requiring human review.
 
@@ -83,14 +87,14 @@ Define what is being extracted before reading deeply.
 
 Capture:
 
-- Domain name and one-sentence purpose.
+- Domain name and one-sentence purpose, recorded in `metadata.title` and `metadata.description`.
 - Source boundaries: included files, documents, systems, repositories, or folders.
 - Intended ontology consumers: humans, search, knowledge graph, code generation, analytics, governance, or review workflow.
 - In-scope concept types and relation types.
 - Out-of-scope areas to avoid speculative modeling.
 - Required granularity: business concepts, technical entities, fields, APIs, workflows, or all of these.
 
-Output a short scope statement in `metadata.scope`. If the scope is ambiguous, continue with a narrow stated assumption and add a `reviewQueue` item.
+Record scope assumptions in `metadata.description`, `competencyQuestions`, and relevant `reviewQueue` items. If the scope is ambiguous, continue with a narrow stated assumption and add a `reviewQueue` item.
 
 ### Step 2: Register And Prioritize Sources
 
@@ -99,11 +103,10 @@ Create a source inventory before extracting claims.
 For each source, record:
 
 - Stable source id.
-- Source type: document, code, schema, API spec, database metadata, wiki, issue, conversation, or other.
-- Path, URI, title, or other locator.
-- Version, timestamp, commit, or retrieval date when available.
-- Priority and authority level.
-- Notes about reliability, completeness, or known staleness.
+- Source type using the schema enum: `document`, `code`, `schema`, `api_spec`, `database`, `sample_data`, `conversation`, or `other`.
+- `path`: file path, URI, section label, or other locator.
+- `name`: human-readable source name.
+- Optional `description` for reliability, completeness, authority, version, timestamp, commit, retrieval date, or known staleness.
 
 Prioritize authoritative and current sources. Code, schemas, API specs, and operational documentation often have different authority for different claims. Record that distinction instead of flattening all sources into one confidence level.
 
@@ -115,7 +118,7 @@ Extract:
 
 - Candidate concepts: nouns, named entities, system objects, business objects, events, roles, states, and controlled vocabulary values.
 - Candidate properties: attributes, fields, labels, measures, identifiers, flags, timestamps, and lifecycle states.
-- Candidate relations: verbs, references, ownership, containment, dependency, causality, sequence, mapping, compatibility, and provenance links.
+- Candidate relations: verbs, cross-links, ownership, containment, dependency, causality, sequence, mapping, compatibility, and provenance links.
 - Constraints: cardinality, requiredness, value ranges, allowed values, uniqueness, lifecycle rules, and business rules.
 - Examples: concrete instances or representative values found in sources.
 
@@ -134,7 +137,7 @@ Normalization rules:
 - Use source evidence to justify merges.
 - Mark the merge as `status: "candidate"` when evidence is weak or sources disagree.
 
-When terms are close but not equivalent, relate them with a directed typed relation such as `specializes`, `part_of`, `maps_to`, `depends_on`, or `related_to`.
+When terms are close but not equivalent, relate them with a schema-supported directed relation type such as `is_a`, `part_of`, `has_part`, `maps_to`, `depends_on`, or `related_to`.
 
 ### Step 5: Model Properties, Relations, And Constraints
 
@@ -150,29 +153,30 @@ Properties should include:
 
 Relations must be:
 
-- Directed: always identify source concept and target concept.
+- Directed: always identify the `from` concept and the `to` concept.
 - Typed: use a specific relation type when the source supports one.
 - Evidence-backed when source material is available.
 - Marked as `status: "candidate"` when inferred or weakly supported.
 
-Use `related_to` only for vague links when the evidence does not justify a more precise type. Prefer precise relation types such as `is_a`, `part_of`, `has_part`, `owns`, `uses`, `depends_on`, `produces`, `consumes`, `references`, `maps_to`, `precedes`, `causes`, or `constrains`.
+Use `related_to` only for vague links when the evidence does not justify a more precise type. Prefer schema-supported relation types: `is_a`, `part_of`, `has_part`, `belongs_to`, `owns`, `uses`, `depends_on`, `created_by`, `manages`, `maps_to`, `precedes`, or `follows`.
 
 TypeScript, SQL, JSON Schema, OpenAPI, protobuf, GraphQL, and Zod can be used as source material for extracting properties and constraints. They can also be downstream mappings after the ontology JSON is complete.
 
 ### Step 6: Attach Evidence, Confidence, And Conflicts
 
-Every concept, property, relation, constraint, example, and conflict should carry evidence when source material is available.
+Every concept, property, relation, constraint, assertion, conflict, and review item should carry evidence when source material is available.
 
-Use confidence to communicate extraction strength:
+Use numeric confidence from `0` to `1` to communicate extraction strength:
 
-- `high`: directly stated by authoritative source material.
-- `medium`: directly stated by less authoritative material or strongly supported by multiple indirect signals.
-- `low`: inferred, partial, stale, or weakly supported.
+- `0.80` to `1.00`: directly stated by authoritative source material.
+- `0.50` to `0.79`: directly stated by less authoritative material or strongly supported by multiple indirect signals.
+- `0.00` to `0.49`: inferred, partial, stale, or weakly supported.
 
 Use status to communicate review state:
 
-- `accepted`: supported well enough for the current extraction scope.
 - `candidate`: plausible but uncertain.
+- `supported`: supported well enough for cautious use in the current extraction scope.
+- `verified`: reviewed or confirmed.
 - `deprecated`: present in sources but described as obsolete or superseded.
 - `rejected`: considered but excluded, with rationale when the schema allows it.
 
@@ -188,7 +192,7 @@ Validation requirements:
 - Ensure required top-level collections are present.
 - Ensure every concept id and relation endpoint is stable and internally consistent.
 - Ensure aliases are preserved under canonical concepts.
-- Ensure directed relations have source, target, type, evidence, confidence, and status where the schema supports them.
+- Ensure directed relations have `from`, `to`, `type`, evidence, confidence, and status where the schema supports them.
 - Ensure unresolved contradictions are recorded in `conflicts`.
 - Ensure uncertain or incomplete items are marked as candidates or queued for review.
 
@@ -206,12 +210,35 @@ Expected output shape:
 ```json
 {
   "metadata": {
-    "domain": "Example domain",
-    "scope": "Ontology extracted from selected project sources"
+    "ontologyId": "example-domain",
+    "title": "Example Domain Ontology",
+    "version": "0.1.0",
+    "generatedAt": "2026-06-03T00:00:00Z",
+    "description": "Ontology extracted from selected project sources."
   },
-  "sources": [],
-  "concepts": [],
+  "sources": [
+    {
+      "id": "source:example",
+      "type": "document",
+      "path": "docs/example.md",
+      "name": "Example Source"
+    }
+  ],
+  "competencyQuestions": [],
+  "concepts": [
+    {
+      "id": "concept:example",
+      "label": "Example",
+      "type": "entity",
+      "status": "candidate",
+      "confidence": 0.5,
+      "evidence": []
+    }
+  ],
+  "properties": [],
   "relations": [],
+  "constraints": [],
+  "assertions": [],
   "conflicts": [],
   "reviewQueue": []
 }
@@ -226,7 +253,7 @@ Follow the exact property names, required fields, enums, and structural rules fr
 - Prefer source ids plus locations over long copied excerpts.
 - Use multiple evidence entries when a claim is supported by more than one source.
 - Do not upgrade confidence because an item "sounds right"; confidence follows evidence.
-- Claims inferred from naming conventions, file structure, or code references should usually be `confidence: "low"` or `confidence: "medium"` and `status: "candidate"`.
+- Claims inferred from naming conventions, file structure, or code links should usually use lower numeric confidence such as `0.3` to `0.6` and `status: "candidate"`.
 - If evidence exists only in deprecated or stale material, record that source status and lower confidence.
 
 ## Conflict Handling Rules
@@ -242,7 +269,8 @@ Follow the exact property names, required fields, enums, and structural rules fr
 
 Before returning the ontology:
 
-- [ ] Domain and scope are stated in metadata.
+- [ ] Ontology identity is stated in `metadata.ontologyId`, `metadata.title`, `metadata.version`, and `metadata.generatedAt`.
+- [ ] Scope is clear from `metadata.description`, `competencyQuestions`, and review notes.
 - [ ] Sources are registered with useful locators.
 - [ ] Concepts have stable ids, labels, aliases, evidence, confidence, and status where supported.
 - [ ] Aliases are preserved instead of represented as duplicate concepts.
