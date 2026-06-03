@@ -1,50 +1,50 @@
-# Ontology Extraction Skill Redesign
+# 本体抽取 Skill 改造设计
 
-Date: 2026-06-03
+日期：2026-06-03
 
-## Summary
+## 摘要
 
-Redesign the existing `ontology` skill from a TypeScript-first domain modeling assistant into an ontology extraction and modeling skill. The new skill should accept user-provided documents, code, schemas, API specs, or mixed project materials as input, extract domain concepts and relationships, normalize them into an auditable ontology model, and output JSON artifacts rather than TypeScript, SQL, or Zod files.
+将现有 `ontology` skill 从“以 TypeScript 为中心的领域建模助手”改造成“从文档和代码中抽取本体并建模的 skill”。新 skill 应该接受用户提供的文档、代码、schema、API 规范或混合项目材料作为输入，抽取领域概念和关系，归一化为可审计的本体模型，并输出 JSON 产物，而不是 TypeScript、SQL 或 Zod 文件。
 
-The Stanford 7-step ontology methodology remains the backbone, but each step is reframed around extraction, evidence, normalization, conflict handling, and JSON validation.
+Stanford 7 步本体方法论仍然作为主干保留，但每一步都要围绕抽取、证据、归一化、冲突处理和 JSON 校验重新解释。
 
-## Goals
+## 目标
 
-- Change the skill's primary use case from "design TypeScript data models" to "extract ontology models from documents or code".
-- Preserve the useful ontology engineering method: scope definition, reuse, term enumeration, class hierarchy, properties, constraints, and instance validation.
-- Produce a canonical ontology JSON model with provenance, evidence, confidence, aliases, relation semantics, constraints, and conflict candidates.
-- Provide a JSON Schema Draft 2020-12 schema that validates the ontology JSON output structure.
-- Update the agent workflow, templates, README, and examples so future agents no longer default to TypeScript, SQL, or Zod outputs.
+- 将 skill 的主要用途从“设计 TypeScript 数据模型”改为“从文档或代码中抽取本体模型”。
+- 保留有价值的本体工程方法：范围定义、复用、术语枚举、类层级、属性、约束和实例验证。
+- 产出一份规范的 ontology JSON 模型，支持来源追溯、证据、置信度、术语别名、关系语义、约束和冲突候选。
+- 提供一份 JSON Schema Draft 2020-12，用来校验 ontology JSON 输出结构。
+- 更新 agent 工作流、模板、README 和示例，避免后续 agent 继续默认输出 TypeScript、SQL 或 Zod。
 
-## Non-Goals
+## 非目标
 
-- Do not build a full parser or CLI in this redesign. This repository remains a skill package and documentation/template repository.
-- Do not require RDF, OWL, Turtle, or SPARQL as the primary output format.
-- Do not remove all references to OWL, SKOS, SHACL, PROV-O, or JSON Schema. They should be used as design inspiration and mapping references.
-- Do not force every extracted claim into a final verified ontology. Candidate and conflicting knowledge must remain representable.
+- 不在这次改造中构建完整解析器或 CLI。这个仓库仍然是 skill 包、文档和模板仓库。
+- 不要求 RDF、OWL、Turtle 或 SPARQL 作为主输出格式。
+- 不移除所有 OWL、SKOS、SHACL、PROV-O 或 JSON Schema 相关内容；它们应作为设计参考和映射参考存在。
+- 不强迫每条抽取结果都进入最终验证过的本体。候选知识和冲突知识必须可以被保留下来。
 
-## Recommended Approach
+## 推荐方案
 
-Use a direct repositioning of the existing skill instead of adding a second skill.
+采用“直接重定位现有 skill”的方案，而不是新增第二个 skill。
 
-The repository should still expose the skill as `ontology`, but the description and triggers should reflect document/code ontology extraction. This avoids maintaining two overlapping skills and makes the project identity clearer.
+仓库仍然暴露名为 `ontology` 的 skill，但 description 和 triggers 要体现“从文档/代码抽取本体”的场景。这样可以避免维护两个高度重叠的 skill，也能让项目定位更清楚。
 
-The old TypeScript modeling material should either be removed from the main skill flow or moved into references as an optional downstream mapping. The main happy path should produce JSON artifacts.
+旧的 TypeScript 建模材料应从主流程中移除，或移动到 references 作为可选的下游映射。主路径应该输出 JSON 产物。
 
-## Input Contract
+## 输入契约
 
-The skill should handle these input forms:
+skill 应能处理以下输入形式：
 
-- Markdown, text, product docs, business rules, policy docs, manuals, or glossary files
-- Code files and directories, especially type definitions, model classes, API handlers, comments, tests, and config
-- Database schemas, API specs, JSON samples, OpenAPI files, or GraphQL schemas
-- Mixed corpora where documents and code disagree
+- Markdown、纯文本、产品文档、业务规则、政策文档、手册或术语表
+- 代码文件和目录，尤其是类型定义、模型类、API handler、注释、测试和配置
+- 数据库 schema、API 规范、JSON 样例、OpenAPI 文件或 GraphQL schema
+- 文档和代码互相矛盾的混合材料
 
-Each input should be registered as a `source` in the output model. A source should include a stable id, source type, location, title or path, optional version, and optional trust priority.
+每个输入都应该注册为输出模型中的一个 `source`。source 应包含稳定 id、来源类型、位置、标题或路径、可选版本和可选可信优先级。
 
-## Output Contract
+## 输出契约
 
-The primary output should be a canonical ontology JSON document:
+主输出是一份规范的 ontology JSON 文档：
 
 ```json
 {
@@ -61,13 +61,13 @@ The primary output should be a canonical ontology JSON document:
 }
 ```
 
-The repository should also include `schemas/ontology.schema.json`, a JSON Schema Draft 2020-12 document that validates the shape of this ontology JSON model.
+仓库还应新增 `schemas/ontology.schema.json`，这是一份 JSON Schema Draft 2020-12 文档，用来校验 ontology JSON 模型的结构。
 
-## Core Model Semantics
+## 核心模型语义
 
 ### Metadata
 
-`metadata` identifies the ontology model itself:
+`metadata` 标识本体模型自身：
 
 - `schemaVersion`
 - `ontologyId`
@@ -81,11 +81,11 @@ The repository should also include `schemas/ontology.schema.json`, a JSON Schema
 
 ### Sources
 
-`sources` records the corpus used for extraction:
+`sources` 记录用于抽取的语料：
 
 - `id`
-- `type`: `document`, `code`, `schema`, `api_spec`, `database`, `sample_data`, `conversation`, or `other`
-- `location`: file path, URL, section name, or user-provided label
+- `type`：`document`、`code`、`schema`、`api_spec`、`database`、`sample_data`、`conversation` 或 `other`
+- `location`：文件路径、URL、章节名或用户提供的标签
 - `title`
 - `version`
 - `trustPriority`
@@ -93,9 +93,9 @@ The repository should also include `schemas/ontology.schema.json`, a JSON Schema
 
 ### Evidence
 
-Evidence should be attachable to every concept, property, relation, constraint, assertion, and conflict candidate.
+每个 concept、property、relation、constraint、assertion 和 conflict candidate 都应该可以挂载 evidence。
 
-Recommended evidence shape:
+推荐 evidence 结构：
 
 ```json
 {
@@ -107,33 +107,33 @@ Recommended evidence shape:
 }
 ```
 
-`extractionType` should distinguish:
+`extractionType` 用来区分证据来源方式：
 
-- `explicit`: directly stated in the source
-- `inferred`: derived from several signals
-- `code_derived`: inferred from code structure or names
-- `example_derived`: inferred from samples or tests
-- `user_confirmed`: confirmed by the user
+- `explicit`：来源中直接明确陈述
+- `inferred`：由多个信号推断得出
+- `code_derived`：由代码结构或命名推断得出
+- `example_derived`：由样例或测试推断得出
+- `user_confirmed`：由用户确认
 
 ### Confidence And Status
 
-Use both a numeric confidence and a lifecycle status. The status is more important for workflow control.
+同时使用数值置信度和生命周期状态。状态比裸数字更适合控制工作流。
 
-Recommended statuses:
+推荐状态：
 
-- `candidate`: extracted but not yet trusted
-- `supported`: supported by enough evidence to use cautiously
-- `verified`: reviewed or confirmed
-- `rejected`: explicitly rejected
-- `deprecated`: formerly valid but superseded
+- `candidate`：已抽取，但尚未可信
+- `supported`：有足够证据支持，可以谨慎使用
+- `verified`：已审核或已确认
+- `rejected`：已明确否定
+- `deprecated`：曾经有效，但已被替代
 
-Numeric confidence should be a number from `0` to `1`. It should not be treated as a mathematical truth score. It is a triage signal for review priority.
+数值置信度应为 `0` 到 `1` 之间的数字。它不应被当作数学意义上的真理分数，而是用于决定人工复核优先级的信号。
 
 ### Concepts
 
-`concepts` represent domain entities, categories, roles, events, states, values, and important abstract ideas.
+`concepts` 表示领域实体、分类、角色、事件、状态、值对象和重要抽象概念。
 
-Recommended concept shape:
+推荐 concept 结构：
 
 ```json
 {
@@ -149,17 +149,17 @@ Recommended concept shape:
 }
 ```
 
-Concept labels should follow SKOS-inspired semantics:
+概念命名遵循 SKOS 启发的语义：
 
-- `preferredLabel`: the canonical term
-- `aliases`: synonyms, near-synonyms, abbreviations, multilingual labels
-- `hiddenLabels`: spelling variants, internal names, legacy names, search-only labels
+- `preferredLabel`：规范术语
+- `aliases`：同义词、近义词、缩写、多语言标签
+- `hiddenLabels`：拼写变体、内部名、旧名称、仅用于检索的标签
 
 ### Properties
 
-`properties` describe intrinsic attributes of concepts.
+`properties` 描述概念自身的内在属性。
 
-Recommended property shape:
+推荐 property 结构：
 
 ```json
 {
@@ -176,13 +176,13 @@ Recommended property shape:
 }
 ```
 
-Properties should not be used for semantic relationships between concepts. Those belong in `relations`.
+properties 不应用来表达概念之间的语义关系。跨概念关系应放入 `relations`。
 
 ### Relations
 
-`relations` describe directed semantic links between concepts.
+`relations` 描述概念之间有方向的语义连接。
 
-Recommended relation shape:
+推荐 relation 结构：
 
 ```json
 {
@@ -200,7 +200,7 @@ Recommended relation shape:
 }
 ```
 
-Relation types should be explicit enough to support reasoning and review:
+relation type 应足够明确，方便后续推理和审核：
 
 - `is_a`
 - `part_of`
@@ -216,24 +216,24 @@ Relation types should be explicit enough to support reasoning and review:
 - `precedes`
 - `follows`
 
-When the semantics are unclear, use `related_to` and add the item to `reviewQueue`.
+当关系语义不清楚时，使用 `related_to`，并将该项加入 `reviewQueue`。
 
 ### Constraints
 
-`constraints` describe rules over concepts, properties, or relations.
+`constraints` 描述作用在概念、属性或关系上的规则。
 
-Examples:
+常见约束包括：
 
-- required field
-- cardinality
-- enum domain
-- value range
-- uniqueness
-- temporal rule
-- lifecycle transition rule
-- dependency rule
+- 必填字段
+- 基数约束
+- 枚举取值域
+- 数值范围
+- 唯一性
+- 时间规则
+- 生命周期流转规则
+- 依赖规则
 
-Recommended constraint shape:
+推荐 constraint 结构：
 
 ```json
 {
@@ -250,15 +250,15 @@ Recommended constraint shape:
 
 ### Assertions
 
-`assertions` represent extracted facts or rules that are not yet cleanly modeled as concepts, properties, relations, or constraints.
+`assertions` 表示已经抽取出来、但还不能干净地归入 concepts、properties、relations 或 constraints 的事实或规则。
 
-They are useful as an intermediate holding area during extraction. Each assertion should either be promoted into the ontology model or marked as rejected/deprecated during review.
+它们是抽取过程中的中间暂存区。每条 assertion 后续都应该被提升进本体模型，或在审核中标记为 rejected/deprecated。
 
 ### Conflicts
 
-`conflicts` preserve incompatible candidate claims instead of silently choosing one.
+`conflicts` 用来保留互相不兼容的候选结论，而不是静默选择其中一个。
 
-Recommended conflict shape:
+推荐 conflict 结构：
 
 ```json
 {
@@ -281,7 +281,7 @@ Recommended conflict shape:
 }
 ```
 
-Resolution statuses:
+推荐 resolution status：
 
 - `needs_review`
 - `resolved`
@@ -291,98 +291,98 @@ Resolution statuses:
 
 ### Review Queue
 
-`reviewQueue` lists items that need human judgment:
+`reviewQueue` 列出需要人工判断的条目：
 
-- low-confidence concepts
-- ambiguous relation semantics
-- conflicting cardinality
-- missing definitions
-- inferred concepts without direct evidence
-- duplicate concepts that might be aliases
+- 低置信度概念
+- 语义不明确的关系
+- 基数冲突
+- 缺少定义的概念
+- 没有直接证据的推断概念
+- 可能只是别名的重复概念
 
-## Reframed 7-Step Process
+## 重写后的 7 步流程
 
-### Step 1: Determine Extraction Domain And Scope
+### Step 1：确定抽取领域和范围
 
-Define the extraction purpose, target domain, intended consumers, and competency questions. Competency questions remain acceptance criteria, but they should ask what the extracted ontology must support.
+定义抽取目的、目标领域、目标使用者和 competency questions。competency questions 仍然是验收标准，但问题应围绕“抽取出的本体必须支持什么”来写。
 
-### Step 2: Register And Prioritize Sources
+### Step 2：登记并排序输入来源
 
-Catalog all documents and code inputs. Assign source ids and optional trust priority. Identify source types and known limitations.
+梳理所有文档和代码输入。为每个来源分配 source id 和可选可信优先级。记录来源类型和已知局限。
 
-### Step 3: Extract Important Terms And Claims
+### Step 3：抽取重要术语和候选断言
 
-Extract nouns, verbs, adjectives, states, rules, examples, and code symbols. Store uncertain material as assertions before forcing it into the final model.
+抽取名词、动词、形容词、状态、规则、示例和代码符号。不确定的材料先进入 assertions，不要过早强行放入最终模型。
 
-### Step 4: Normalize Concepts And Aliases
+### Step 4：归一化概念和别名
 
-Merge duplicate terms, separate aliases from distinct concepts, and identify broader/narrower or `is_a` relationships. Preserve ambiguity as candidates when the merge is uncertain.
+合并重复术语，区分别名和真正不同的概念，识别 broader/narrower 或 `is_a` 关系。当合并不确定时，保留候选而不是直接覆盖。
 
-### Step 5: Model Properties, Relations, And Constraints
+### Step 5：建模属性、关系和约束
 
-Assign intrinsic attributes to properties. Assign semantic cross-concept links to relations. Convert rules into constraints when possible.
+将概念自身属性放入 properties。将跨概念语义连接放入 relations。能结构化表达的规则转换为 constraints。
 
-### Step 6: Attach Evidence, Confidence, And Conflicts
+### Step 6：挂载证据、置信度和冲突
 
-Every modeled item should cite evidence. Conflicting evidence should create a `conflicts` entry rather than being hidden.
+每个模型条目都应引用证据。互相冲突的证据应生成 `conflicts` 条目，而不是被隐藏。
 
-### Step 7: Emit And Validate Ontology JSON
+### Step 7：输出并校验 ontology JSON
 
-Output the ontology JSON model and validate it against `schemas/ontology.schema.json`. Include a review queue for items requiring human decision.
+输出 ontology JSON 模型，并用 `schemas/ontology.schema.json` 校验。对需要人工判断的条目生成 review queue。
 
-## Repository Changes
+## 仓库改造范围
 
-Implementation should update these files and directories:
+实现阶段应更新以下文件和目录：
 
-- `skills/ontology/SKILL.md`: rewrite main skill flow around ontology extraction and JSON output.
-- `agents/ontology/AGENT.md`: update workflow and expected outputs.
-- `README.md`: update positioning, usage, examples, and repository structure.
-- `docs/complete-guide.md`: revise or replace TypeScript-first guide with extraction-first guide.
-- `docs/complete-guide-zh.md`: update Chinese guide consistently.
-- `templates/`: replace TypeScript/SQL templates with extraction templates.
-- `schemas/ontology.schema.json`: add JSON Schema Draft 2020-12 validator for canonical ontology JSON.
-- `examples/`: add at least one document-to-ontology example and one code-to-ontology example.
+- `skills/ontology/SKILL.md`：围绕本体抽取和 JSON 输出重写主 skill 流程。
+- `agents/ontology/AGENT.md`：更新工作流和预期输出。
+- `README.md`：更新项目定位、使用方式、示例和仓库结构。
+- `docs/complete-guide.md`：将 TypeScript-first 指南改为 extraction-first 指南，或重写。
+- `docs/complete-guide-zh.md`：同步更新中文指南。
+- `templates/`：用抽取模板替换 TypeScript/SQL 模板。
+- `schemas/ontology.schema.json`：新增 canonical ontology JSON 的 JSON Schema Draft 2020-12 校验文件。
+- `examples/`：至少新增一个 document-to-ontology 示例和一个 code-to-ontology 示例。
 
-Optional reference docs:
+可选参考文档：
 
 - `docs/references/ontology-json-model.md`
 - `docs/references/standards-mapping.md`
 - `docs/references/extraction-quality-checklist.md`
 
-## Validation Strategy
+## 验证策略
 
-The implementation should be verified with repository-level checks:
+实现阶段应通过以下仓库级检查：
 
-- Confirm no main usage path still promises TypeScript, SQL, or Zod as the primary output.
-- Confirm `schemas/ontology.schema.json` is valid JSON.
-- Confirm example ontology JSON files validate against the schema.
-- Confirm README usage examples match the new workflow.
-- Confirm the skill frontmatter triggers document/code extraction scenarios.
+- 确认主使用路径不再承诺以 TypeScript、SQL 或 Zod 作为主输出。
+- 确认 `schemas/ontology.schema.json` 是合法 JSON。
+- 确认示例 ontology JSON 文件能通过 schema 校验。
+- 确认 README 使用示例符合新工作流。
+- 确认 skill frontmatter triggers 覆盖文档/代码抽取场景。
 
-## Risks And Mitigations
+## 风险和缓解措施
 
-Risk: The output model becomes too large for simple use cases.
+风险：输出模型对简单场景来说过大。
 
-Mitigation: Mark evidence, conflicts, assertions, and review queue as required top-level arrays but allow them to be empty.
+缓解：evidence、conflicts、assertions 和 review queue 作为顶层数组保留，但允许为空。
 
-Risk: Agents overfit to RDF/OWL instead of producing practical JSON.
+风险：agent 过度套用 RDF/OWL，而不是输出实用 JSON。
 
-Mitigation: Keep W3C standards as conceptual references, not output requirements.
+缓解：W3C 标准只作为概念参考，不作为输出格式要求。
 
-Risk: Confidence is misread as objective truth.
+风险：confidence 被误读为客观真理。
 
-Mitigation: Pair confidence with lifecycle status and evidence. Emphasize that confidence is a review triage signal.
+缓解：confidence 必须和 lifecycle status、evidence 一起使用，并强调它只是复核优先级信号。
 
-Risk: Conflicts make the output feel unfinished.
+风险：conflicts 让输出看起来像“未完成”。
 
-Mitigation: Treat conflict preservation as a feature. The model should show uncertainty instead of hiding it.
+缓解：把冲突保留视为功能，而不是缺陷。模型应该暴露不确定性，而不是隐藏不确定性。
 
-## Acceptance Criteria
+## 验收标准
 
-- The skill clearly says it extracts ontology models from documents and code.
-- The main output is ontology JSON plus a JSON Schema validator.
-- The method still follows a 7-step ontology process, but the steps are extraction-focused.
-- The output model supports evidence, confidence, relation semantics, aliases, and conflicts.
-- Old TypeScript/SQL/Zod output language is removed from the main path or moved to optional references.
-- At least one example demonstrates extraction from documents.
-- At least one example demonstrates extraction from code.
+- skill 明确说明它从文档和代码中抽取本体模型。
+- 主输出是 ontology JSON 和 JSON Schema 校验器。
+- 方法仍然遵循 7 步本体流程，但每一步都面向抽取场景重写。
+- 输出模型支持证据、置信度、关系语义、术语别名和冲突。
+- 旧的 TypeScript/SQL/Zod 输出语言从主路径中移除，或移动到可选参考材料。
+- 至少一个示例展示从文档抽取本体。
+- 至少一个示例展示从代码抽取本体。
